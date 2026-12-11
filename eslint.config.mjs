@@ -9,6 +9,14 @@ const compat = new FlatCompat({
   baseDirectory: __dirname,
 });
 
-const eslintConfig = [...compat.extends("next/core-web-vitals")];
+const eslintConfig = [
+  ...compat.extends("next/core-web-vitals"),
+  {
+    rules: {
+      // spotify's cdn already serves pre-sized images, so next/image would only add an extra hop
+      "@next/next/no-img-element": "off",
+    },
+  },
+];
 
 export default eslintConfig;

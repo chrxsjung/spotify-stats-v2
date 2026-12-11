@@ -1,6 +1,8 @@
 import NextAuth from "next-auth";
 import SpotifyProvider from "next-auth/providers/spotify";
 
+const REFRESH_WINDOW_MS = 10 * 60 * 1000;
+
 async function refreshAccessToken(token) {
   try {
     const response = await fetch("https://accounts.spotify.com/api/token", {
@@ -42,6 +44,7 @@ export const authOptions = {
   debug: false,
   secret: process.env.NEXTAUTH_SECRET,
   session: { strategy: "jwt" },
+  pages: { signIn: "/", error: "/" },
   providers: [
     SpotifyProvider({
       clientId: process.env.SPOTIFY_CLIENT_ID,
@@ -49,7 +52,7 @@ export const authOptions = {
       authorization: {
         params: {
           scope:
-            "user-top-read user-read-email user-read-recently-played user-read-currently-playing user-read-playback-state user-read-private",
+            "user-top-read user-read-recently-played user-read-currently-playing user-read-private",
         },
       },
     }),
@@ -68,7 +71,9 @@ export const authOptions = {
         };
       }
 
-      if (token.expiresAt && Date.now() < token.expiresAt - 30_000) {
+      // api routes read the cookie with gettoken, which never refreshes, so refresh early
+      // enough that the client's periodic session refetch always lands inside this window
+      if (token.expiresAt && Date.now() < token.expiresAt - REFRESH_WINDOW_MS) {
         return token;
       }
 
